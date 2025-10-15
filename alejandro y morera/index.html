@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SERAM — Prototipo (Asistente Virtual para el Bienestar Emocional)</title>
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#ffffff; --primary:#4666f2; --muted:#6b7280; --danger:#e02424; --radius:12px;
+      font-family: Inter, Roboto, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; padding:28px;
+      color:#0f172a; -webkit-font-smoothing:antialiased;
+      background:
+        linear-gradient(180deg, rgba(246,248,251,0.95), rgba(238,243,255,0.95)),
+        url('https://previews.123rf.com/images/thanhquangtran/thanhquangtran2305/thanhquangtran230501218/204575173-robot-build-with-artificial-intelligence-on-white-background-no-shadow.jpg');
+      background-repeat:no-repeat;
+      background-size:cover;
+      background-position:center;
+      background-attachment:fixed;
+    }
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{color:var(--muted);margin:6px 0 0;font-size:14px}
+    .grid{display:grid; gap:16px; grid-template-columns: 320px 1fr; align-items:start;}
+    .card{background:var(--card); border-radius:var(--radius); padding:16px; box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+    label{display:block;font-weight:600;margin-bottom:6px;font-size:13px}
+    input[type="text"], input[type="password"], input[type="number"], textarea, select {width:100%; padding:10px;border-radius:10px;border:1px solid #e6eef8;font-size:14px;background:#fbfdff;}
+    button{background:var(--primary); color:white;border:0;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer;}
+    button.ghost{background:transparent;color:var(--primary);border:1px solid rgba(70,102,242,0.12)}
+    .muted{color:var(--muted);font-size:13px}
+    .chat-wrap{display:flex;flex-direction:column;height:74vh}
+    .chat-window{flex:1; overflow:auto; padding:12px; border-radius:10px; background:linear-gradient(180deg,#fbfdff,#f7fbff); border:1px solid #eaf0ff}
+    .messages{display:flex;flex-direction:column;gap:8px}
+    .msg{max-width:78%;padding:10px;border-radius:10px}
+    .msg.user{align-self:flex-end;background:linear-gradient(90deg,#4666f2,#5b7cff);color:#fff;border-bottom-right-radius:4px}
+    .msg.bot{align-self:flex-start;background:#fff;border:1px solid #e6eef8}
+    .chat-input{display:flex;gap:8px;margin-top:10px}
+    .chat-input textarea{resize:vertical;min-height:48px;max-height:140px;flex:1}
+    .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:#fbfdff;border:1px solid #eef5ff}
+    .item.done{opacity:0.6;text-decoration:line-through}
+    @media (max-width:900px){ .grid{grid-template-columns:1fr; padding-bottom:60px} .chat-wrap{height:60vh} }
+    .row{display:flex;gap:8px;align-items:center}
+    .danger{background:var(--danger);color:#fff}
+    .tag{font-size:12px;padding:6px 8px;border-radius:999px;background:#f1f5f9;color:#0f172a}
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    .note{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Proyecto SERAM — Prototipo</h1>
+        <p class="lead">Asistente Virtual para el Bienestar Emocional — prototipo</p>
+      </div>
+      <div class="row">
+        <div id="userBadge" class="tag" style="display:none"></div>
+        <button id="logoutBtn" class="ghost" style="display:none">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <div class="card section" id="authCard">
+          <h3 id="authTitle">Iniciar sesión / Registrarse</h3>
+          <div id="authForms">
+            <div id="loginForm">
+              <label>Usuario (correo)</label>
+              <input id="loginUser" type="text" placeholder="correo o nombre" />
+              <label>Contraseña</label>
+              <input id="loginPass" type="password" placeholder="contraseña" />
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button id="loginBtn">Iniciar sesión</button>
+                <button id="showRegister" class="ghost">Crear cuenta</button>
+              </div>
+              <p class="muted" style="margin-top:10px">Prototipo: usuarios guardados en el navegador (localStorage).</p>
+            </div>
+
+            <div id="registerForm" style="display:none">
+              <label>Nombre</label><input id="regName" type="text" placeholder="Tu nombre" />
+              <label>Correo</label><input id="regEmail" type="text" placeholder="ejemplo@correo.com" />
+              <label>Contraseña</label><input id="regPass" type="password" placeholder="contraseña" />
+              <label>Edad</label><input id="regAge" type="number" min="10" max="120" placeholder="edad" />
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button id="registerBtn">Crear cuenta</button>
+                <button id="showLogin" class="ghost">Volver</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card section" id="profileCard" style="display:none">
+          <h4>Perfil</h4>
+          <p><strong id="profileName"></strong> <span class="muted" id="profileEmail"></span></p>
+          <p class="note">Edad: <span id="profileAge"></span> — <span id="ageHint"></span></p>
+          <label>Modo de comunicación</label>
+          <select id="commMode">
+            <option value="auto">Auto (adaptativo según edad)</option>
+            <option value="calm">Tranquilo / pausado</option>
+            <option value="normal">Normal</option>
+          </select>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="editProfile" class="ghost">Editar perfil</button>
+            <button id="exportData" class="ghost">Exportar conversación</button>
+          </div>
+          <small class="muted">El modo "Tranquilo" activa voz pausada y respuestas más sencillas; recomendado para adultos mayores.</small>
+        </div>
+
+        <div class="card section" id="remindersCard" style="display:none">
+          <h4>Recordatorios</h4>
+          <label>Agregar recordatorio</label>
+          <input id="remText" type="text" placeholder="Tomar medicamento, cita, etc." />
+          <label>Fecha y hora</label>
+          <input id="remWhen" type="datetime-local" />
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="addRem">Agregar</button>
+            <button id="checkDue" class="ghost">Comprobar próximos</button>
+          </div>
+          <div class="list" id="remList" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card section" id="emergencyCard" style="display:none">
+          <h4>Contacto de emergencia</h4>
+          <label>Nombre</label><input id="emName" type="text" placeholder="Nombre del contacto" />
+          <label>Teléfono / Correo</label><input id="emContact" type="text" placeholder="Teléfono o correo" />
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="saveContact">Guardar</button>
+            <button id="notifyContact" class="ghost">Simular notificación</button>
+          </div>
+          <div style="margin-top:8px" id="emSaved" class="muted"></div>
+        </div>
+
+        <div class="card section" id="settingsCard" style="display:none">
+          <h4>Ajustes</h4>
+          <div style="margin-bottom:8px">
+            <label><input id="ttsToggle" type="checkbox" checked /> Activar lectura por voz (Text-to-Speech)</label>
+          </div>
+          <div>
+            <label><input id="voiceInputToggle" type="checkbox" /> Activar entrada por voz (speech recognition)</label>
+            <small class="muted" style="display:block">Funciona solo en navegadores compatibles (Chrome).</small>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN: chat + info -->
+      <section>
+        <div class="card chat-wrap" id="appMain" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div>
+              <strong>Chat con SERAM</strong>
+              <div class="muted" id="subHint">Habla con el asistente para expresar cómo te sientes o pedir ayuda con recordatorios.</div>
+            </div>
+            <div class="row">
+              <div id="toneTag" class="tag">Tono: Normal</div>
+            </div>
+          </div>
+
+          <div class="chat-window" id="chatWindow" aria-live="polite">
+            <div class="messages" id="messages"></div>
+          </div>
+
+          <div class="chat-input">
+            <textarea id="chatInput" placeholder="Escribe cómo te sientes, por ejemplo: 'Me siento ansioso'"></textarea>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="controls">
+                <button id="sendBtn">Enviar</button>
+                <button id="voiceBtn" class="ghost" title="Enviar por voz" style="display:none">🎤</button>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button id="remindMe" class="ghost">Crear recordatorio desde mensaje</button>
+                <button id="clearChat" class="ghost">Limpiar conversación</button>
+              </div>
+            </div>
+          </div>
+
+          <footer>
+            <span class="muted">Prototipo educativo — no sustituye atención profesional. En caso de crisis, contactar servicios de emergencia.</span>
+          </footer>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="emModal" style="display:none;position:fixed;inset:0;background:rgba(5,10,20,0.5);align-items:center;justify-content:center">
+    <div style="background:#fff;padding:18px;border-radius:12px;max-width:520px;width:92%;box-shadow:0 12px 30px rgba(2,6,23,0.2)">
+      <h3 style="margin-top:0;color:var(--danger)">Protocolo de emergencia activado</h3>
+      <p id="emModalText">Hemos detectado un mensaje de riesgo emocional. Se recomienda contactar al familiar o servicios de emergencia.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button id="emCall" class="danger">Contactar ahora (simulado)</button>
+        <button id="emClose" class="ghost">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /* -------------------------
+     SERAM Prototipo Frontend
+     Login/Registro corregido
+     Integración fetch -> /api/chat
+  ---------------------------*/
+
+  // --- Storage wrapper
+  const DB = {
+    usersKey: 'seram_users_v1',
+    convKey: (email)=>`seram_conv_${email}`,
+    remKey: (email)=>`seram_reminders_${email}`,
+    emKey: (email)=>`seram_em_${email}`,
+    loadUsers(){ return JSON.parse(localStorage.getItem(this.usersKey) || '{}') },
+    saveUsers(u){ localStorage.setItem(this.usersKey, JSON.stringify(u)) },
+  };
+
+  // --- UI refs
+  const loginBtn = document.getElementById('loginBtn');
+  const registerBtn = document.getElementById('registerBtn');
+  const showRegister = document.getElementById('showRegister');
+  const showLogin = document.getElementById('showLogin');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const authCard = document.getElementById('authCard');
+  const profileCard = document.getElementById('profileCard');
+  const remindersCard = document.getElementById('remindersCard');
+  const emergencyCard = document.getElementById('emergencyCard');
+  const settingsCard = document.getElementById('settingsCard');
+  const appMain = document.getElementById('appMain');
+  const userBadge = document.getElementById('userBadge');
+
+  const loginUser = document.getElementById('loginUser');
+  const loginPass = document.getElementById('loginPass');
+  const regName = document.getElementById('regName');
+  const regEmail = document.getElementById('regEmail');
+  const regPass = document.getElementById('regPass');
+  const regAge = document.getElementById('regAge');
+
+  const profileName = document.getElementById('profileName');
+  const profileEmail = document.getElementById('profileEmail');
+  const profileAge = document.getElementById('profileAge');
+  const ageHint = document.getElementById('ageHint');
+  const commMode = document.getElementById('commMode');
+
+  const messagesEl = document.getElementById('messages');
+  const chatInput = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const voiceBtn = document.getElementById('voiceBtn');
+  const toneTag = document.getElementById('toneTag');
+  const clearChat = document.getElementById('clearChat');
+  const remindMeBtn = document.getElementById('remindMe');
+
+  const remText = document.getElementById('remText');
+  const remWhen = document.getElementById('remWhen');
+  const addRem = document.getElementById('addRem');
+  const remList = document.getElementById('remList');
+  const checkDue = document.getElementById('checkDue');
+
+  const emName = document.getElementById('emName');
+  const emContact = document.getElementById('emContact');
+  const saveContact = document.getElementById('saveContact');
+  const notifyContact = document.getElementById('notifyContact');
+  const emSaved = document.getElementById('emSaved');
+
+  const ttsToggle = document.getElementById('ttsToggle');
+  const voiceInputToggle = document.getElementById('voiceInputToggle');
+
+  const emModal = document.getElementById('emModal');
+  const emModalText = document.getElementById('emModalText');
+  const emCall = document.getElementById('emCall');
+  const emClose = document.getElementById('emClose');
+
+  let state = { currentUser: null, conv: [], reminders: [], emContact: null };
+
+  // --- Auth UI control
+  function show(el){ el.style.display = '' }
+  function hide(el){ el.style.display = 'none' }
+
+  function switchToRegister(){ document.getElementById('loginForm').style.display='none'; document.getElementById('registerForm').style.display=''; }
+  function switchToLogin(){ document.getElementById('registerForm').style.display='none'; document.getElementById('loginForm').style.display=''; }
+
+  showRegister.addEventListener('click', switchToRegister);
+  showLogin.addEventListener('click', switchToLogin);
+
+  // --- Register (fixed validation + save)
+  registerBtn.addEventListener('click', ()=>{
+    const name = regName.value.trim();
+    const email = regEmail.value.trim().toLowerCase();
+    const pass = regPass.value;
+    const age = parseInt(regAge.value) || null;
+    if(!name || !email || !pass){ alert('Completa los datos de registro.'); return; }
+    // simple email format check
+    if(!/^\S+@\S+\.\S+$/.test(email)){ alert('Ingresa un correo válido.'); return; }
+    const users = DB.loadUsers();
+    if(users[email]){ alert('Ya existe una cuenta con ese correo.'); return; }
+    users[email] = {name,email,pass,age};
+    DB.saveUsers(users);
+    // auto-login after register
+    state.currentUser = users[email];
+    persistLastUser();
+    afterLogin();
+    // clear register form
+    regName.value=''; regEmail.value=''; regPass.value=''; regAge.value='';
+    alert('Cuenta creada e iniciada. Bienvenido/a ' + state.currentUser.name + '!');
+  });
+
+  // --- Login (fixed check)
+  loginBtn.addEventListener('click', ()=>{
+    const email = loginUser.value.trim().toLowerCase();
+    const pass = loginPass.value;
+    if(!email || !pass){ alert('Ingresa correo y contraseña.'); return; }
+    const users = DB.loadUsers();
+    if(!users[email] || users[email].pass !== pass){ alert('Usuario o contraseña incorrectos.'); return; }
+    state.currentUser = users[email];
+    persistLastUser();
+    afterLogin();
+    loginUser.value=''; loginPass.value='';
+  });
+
+  // --- Logout
+  logoutBtn.addEventListener('click', ()=>{
+    if(!confirm('Cerrar sesión?')) return;
+    state.currentUser = null;
+    state.conv = []; state.reminders = []; state.emContact = null;
+    hide(profileCard); hide(remindersCard); hide(emergencyCard); hide(settingsCard);
+    hide(appMain); hide(logoutBtn); hide(userBadge);
+    show(authCard);
+    localStorage.removeItem('seram_last_user');
+  });
+
+  function afterLogin(){
+    const email = state.currentUser.email;
+    state.conv = JSON.parse(localStorage.getItem(DB.convKey(email)) || '[]');
+    state.reminders = JSON.parse(localStorage.getItem(DB.remKey(email)) || '[]');
+    state.emContact = JSON.parse(localStorage.getItem(DB.emKey(email)) || 'null');
+    updateUIForUser();
+    renderConversation();
+    renderReminders();
+    renderEM();
+    show(logoutBtn); show(userBadge);
+    hide(authCard);
+    show(profileCard); show(remindersCard); show(emergencyCard); show(settingsCard);
+    show(appMain);
+    userBadge.textContent = state.currentUser.name.split(' ')[0];
+  }
+
+  function updateUIForUser(){
+    profileName.textContent = state.currentUser.name;
+    profileEmail.textContent = state.currentUser.email;
+    profileAge.textContent = state.currentUser.age ? state.currentUser.age : 'No especificada';
+    ageHint.textContent = (state.currentUser.age && state.currentUser.age>=60) ? 'Edad detectada: adulto mayor — comunicación adaptada' : 'Comunicación estándar';
+    toneTag.textContent = 'Tono: ' + (commMode.value === 'auto' ? (state.currentUser.age && state.currentUser.age>=60 ? 'Tranquilo (auto)' : 'Normal (auto)') : (commMode.value === 'calm' ? 'Tranquilo' : 'Normal'));
+  }
+
+  // --- Conversation rendering/persistence
+  function renderConversation(){
+    messagesEl.innerHTML='';
+    state.conv.forEach(m=>{
+      const div = document.createElement('div');
+      div.className = 'msg ' + (m.role==='user'?'user':'bot');
+      div.innerHTML = m.text.replace(/\n/g,'<br>');
+      messagesEl.appendChild(div);
+    });
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+  function saveConversation(){ if(!state.currentUser) return; localStorage.setItem(DB.convKey(state.currentUser.email), JSON.stringify(state.conv)); }
+
+  // --- Simple keywords for crisis detection (client-side quick check)
+  const crisisKeywords = ['suicid','matarme','no quiero vivir','terminar con mi vida','hacerme daño','quitarme la vida','me quiero morir','no puedo más','ahorc','cortarme'];
+  function detectCrisis(text){ const t = text.toLowerCase(); return crisisKeywords.some(k => t.includes(k)); }
+
+  // --- TTS
+  function speakText(text){
+    if(!ttsToggle.checked) return;
+    if(!('speechSynthesis' in window)) return;
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = speechSynthesis.getVoices();
+    const es = voices.find(v=>/es-|spanish|es_ES/i.test(v.lang + v.name));
+    if(es) utter.voice = es;
+    const age = state.currentUser && state.currentUser.age ? state.currentUser.age : null;
+    const mode = commMode.value;
+    if(mode === 'calm' || (mode==='auto' && age && age>=60)){ utter.rate = 0.85; utter.pitch = 0.9; }
+    else { utter.rate = 1.0; utter.pitch = 1.0; }
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utter);
+  }
+
+  // --- Send message: now calls backend API
+  sendBtn.addEventListener('click', async ()=>{
+    const txt = chatInput.value.trim();
+    if(!txt) return;
+    appendMessage('user', txt);
+    chatInput.value='';
+    await processUserMessage(txt);
+  });
+
+  function appendMessage(role, text){
+    state.conv.push({role,text,at:new Date().toISOString()});
+    saveConversation();
+    renderConversation();
+  }
+
+  // --- processUserMessage: envía al backend /api/chat
+  async function processUserMessage(text){
+    // quick client-side crisis check
+    if(detectCrisis(text)){
+      showEmergencyProtocol(text);
+      appendMessage('bot','He detectado palabras de riesgo. ¿Deseas que notifique a tu contacto de emergencia?');
+      speakText('He detectado palabras de riesgo. ¿Deseas que notifique a tu contacto de emergencia?');
+      return;
+    }
+
+    // placeholder "typing"
+    appendMessage('bot','...');
+
+    try {
+      const profile = {
+        name: state.currentUser?.name || 'Usuario',
+        age: state.currentUser?.age || null,
+        commMode: commMode.value || 'auto'
+      };
+      const resp = await fetch('http://localhost:5174/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ message: text, profile })
+      });
+      const data = await resp.json();
+      // replace '...' placeholder by actual reply
+      if(state.conv.length && state.conv[state.conv.length-1].role === 'bot' && state.conv[state.conv.length-1].text === '...'){
+        state.conv.pop();
+      }
+      const reply = data.reply || 'Lo siento, no obtuve respuesta del servidor.';
+      appendMessage('bot', reply);
+      speakText(reply);
+    } catch (err) {
+      console.error('Error comunicando con backend:', err);
+      if(state.conv.length && state.conv[state.conv.length-1].role === 'bot' && state.conv[state.conv.length-1].text === '...'){
+        state.conv.pop();
+      }
+      appendMessage('bot','No pude conectar con el servicio de IA. Intenta más tarde.');
+    }
+  }
+
+  // --- Clear conversation
+  clearChat.addEventListener('click', ()=>{
+    if(!confirm('Limpiar conversación?')) return;
+    state.conv = [];
+    saveConversation();
+    renderConversation();
+  });
+
+  // --- Speech recognition (optional)
+  let recognition = null;
+  if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = 'es-CO';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    voiceInputToggle.addEventListener('change', ()=>{ voiceBtn.style.display = voiceInputToggle.checked ? '' : 'none'; });
+    voiceBtn.addEventListener('click', ()=>{
+      if(!recognition) return alert('Reconocimiento por voz no soportado en este navegador.');
+      voiceBtn.textContent = '🎙️...';
+      recognition.start();
+    });
+    recognition.onresult = (e)=>{
+      const t = e.results[0][0].transcript;
+      appendMessage('user', t);
+      chatInput.value = '';
+      processUserMessage(t);
+      voiceBtn.textContent = '🎤';
+    };
+    recognition.onerror = (e)=>{ voiceBtn.textContent = '🎤'; alert('Error reconocimiento: ' + e.error); };
+  } else { voiceInputToggle.disabled = true; }
+
+  // --- Reminders
+  function renderReminders(){
+    remList.innerHTML='';
+    if(!state.reminders.length){ remList.innerHTML='<small class="muted">No hay recordatorios.</small>'; return; }
+    state.reminders.forEach((r, i)=>{
+      const it = document.createElement('div'); it.className='item'+(r.done?' done':'');
+      it.innerHTML = `<div>
+        <strong>${r.text}</strong><br><small class="muted">${new Date(r.when).toLocaleString()}</small>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="ghost" data-i="${i}" onclick="toggleDone(this)">${r.done?'Desmarcar':'Hecho'}</button>
+        <button class="ghost" data-i="${i}" onclick="removeRem(this)">Eliminar</button>
+      </div>`;
+      remList.appendChild(it);
+    });
+  }
+  window.toggleDone = function(btn){ const i = parseInt(btn.dataset.i); state.reminders[i].done = !state.reminders[i].done; localStorage.setItem(DB.remKey(state.currentUser.email), JSON.stringify(state.reminders)); renderReminders(); }
+  window.removeRem = function(btn){ const i = parseInt(btn.dataset.i); if(!confirm('Eliminar recordatorio?')) return; state.reminders.splice(i,1); localStorage.setItem(DB.remKey(state.currentUser.email), JSON.stringify(state.reminders)); renderReminders(); }
+
+  document.getElementById('addRem').addEventListener('click', ()=>{
+    const text = remText.value.trim(); const when = remWhen.value;
+    if(!text||!when){ alert('Completa texto y fecha/hora.'); return; }
+    const r = {text,when:new Date(when).toISOString(),done:false,created:new Date().toISOString()};
+    state.reminders.push(r);
+    localStorage.setItem(DB.remKey(state.currentUser.email), JSON.stringify(state.reminders));
+    remText.value=''; remWhen.value='';
+    renderReminders();
+    alert('Recordatorio guardado.');
+  });
+
+  checkDue.addEventListener('click', ()=>{
+    const now = new Date();
+    const upcoming = state.reminders.filter(r=> !r.done && new Date(r.when) > now && (new Date(r.when) - now) <= 1000*60*60*24);
+    if(upcoming.length===0) alert('No hay recordatorios próximos en las próximas 24 horas.');
+    else alert('Recordatorios próximos:\n' + upcoming.map(u=> `${u.text} — ${new Date(u.when).toLocaleString()}`).join('\n'));
+  });
+
+  remindMeBtn.addEventListener('click', ()=>{ if(state.conv.length===0){ alert('No hay mensajes recientes.'); return; } const last = [...state.conv].reverse().find(m=>m.role==='user'); if(!last) { alert('No hay mensajes recientes de usuario.'); return; } remText.value = last.text.slice(0,120); remWhen.focus(); });
+
+  // --- Emergency contact
+  saveContact.addEventListener('click', ()=>{ const n = emName.value.trim(); const c = emContact.value.trim(); if(!n||!c) return alert('Completa nombre y contacto.'); state.emContact = {name:n,contact:c}; localStorage.setItem(DB.emKey(state.currentUser.email), JSON.stringify(state.emContact)); renderEM(); alert('Contacto de emergencia guardado.'); });
+  notifyContact.addEventListener('click', ()=>{ if(!state.emContact) return alert('No hay contacto guardado.'); alert(`Simulación: Se ha notificado a ${state.emContact.name} (${state.emContact.contact}).`); });
+
+  function renderEM(){ if(state.emContact){ emSaved.textContent = `Guardado: ${state.emContact.name} — ${state.emContact.contact}`; } else { emSaved.textContent = 'No hay contacto guardado.'; } }
+
+  function showEmergencyProtocol(userText){
+    emModalText.textContent = "He detectado un mensaje que sugiere riesgo de daño. Si te encuentras en peligro, por favor contacta a los servicios de emergencia locales o a tu contacto de confianza. ¿Deseas que notifique ahora a tu contacto de emergencia (si lo tienes guardado)?";
+    emModal.style.display = 'flex';
+    appendMessage('bot', 'He detectado señales de alarma en tu mensaje y quiero asegurarme que estés bien. ¿Puedo notificar a tu contacto de emergencia o darte recursos de ayuda ahora?');
+  }
+  emClose.addEventListener('click', ()=>{ emModal.style.display='none'; });
+  emCall.addEventListener('click', ()=>{ emModal.style.display='none'; if(state.emContact){ alert(`Simulación: Notificando a ${state.emContact.name} (${state.emContact.contact}).\nAdemás, te recomendamos contactar a servicios de emergencia locales.`); } else { alert('No hay contacto de emergencia guardado. Por favor agrega uno en el panel lateral.'); } });
+
+  commMode.addEventListener('change', ()=>{ updateUIForUser(); });
+
+  document.getElementById('editProfile').addEventListener('click', ()=>{ const newName = prompt('Nuevo nombre', state.currentUser.name); if(newName!==null) state.currentUser.name = newName.trim() || state.currentUser.name; const newAge = prompt('Nueva edad (número)', state.currentUser.age || ''); if(newAge!==null){ const a = parseInt(newAge); if(!isNaN(a)) state.currentUser.age = a; } const users = DB.loadUsers(); users[state.currentUser.email] = state.currentUser; DB.saveUsers(users); updateUIForUser(); alert('Perfil actualizado.'); });
+
+  document.getElementById('exportData').addEventListener('click', ()=>{ const blob = new Blob([JSON.stringify(state.conv, null, 2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `seram_conv_${state.currentUser.email}.json`; a.click(); URL.revokeObjectURL(url); });
+
+  // --- Welcome / session restore
+  function maybeShowWelcome(){ if(state.conv && state.conv.length>0) return; const age = state.currentUser.age; let welcome = "Hola, soy SERAM. Estoy aquí para escucharte y acompañarte."; if(age && age>=60 || commMode.value==='calm') { welcome = "Hola, soy SERAM. Estoy aquí para escucharte con calma y acompañarte. Si quieres, cuéntame cómo te sientes."; } state.conv.push({role:'bot', text: welcome, at:new Date().toISOString()}); saveConversation(); renderConversation(); speakText(welcome); }
+
+  (function init(){ const last = localStorage.getItem('seram_last_user'); if(last){ const users = DB.loadUsers(); if(users[last]){ state.currentUser = users[last]; afterLogin(); maybeShowWelcome(); } } // seed demo account
+    const users = DB.loadUsers();
+    if(!users['demo@seram.test']){
+      users['demo@seram.test'] = {name:'Usuario Demo', email:'demo@seram.test', pass:'demo', age:68};
+      DB.saveUsers(users);
+    }
+  })();
+
+  function persistLastUser(){ if(state.currentUser) localStorage.setItem('seram_last_user', state.currentUser.email); else localStorage.removeItem('seram_last_user'); }
+  const _afterLogin = afterLogin;
+  afterLogin = function(){ _afterLogin(); persistLastUser(); maybeShowWelcome(); };
+
+  window.addEventListener('beforeunload', ()=>{
+    if(state.currentUser) {
+      localStorage.setItem(DB.convKey(state.currentUser.email), JSON.stringify(state.conv));
+      localStorage.setItem(DB.remKey(state.currentUser.email), JSON.stringify(state.reminders));
+      localStorage.setItem(DB.emKey(state.currentUser.email), JSON.stringify(state.emContact));
+    }
+  });
+
+  </script>
+</body>
+</html>
